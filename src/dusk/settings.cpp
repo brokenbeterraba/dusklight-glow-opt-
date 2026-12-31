@@ -13,7 +13,7 @@ namespace dusk {
 UserSettings g_userSettings = {
     .video = {
         .enableFullscreen {"video.enableFullscreen", false},
-        .enableVsync {"video.enableVsync", true},
+        .enableVsync {"video.enableVsync", false},
         .lockAspectRatio {"video.lockAspectRatio", false},
         .enableFpsOverlay {"game.enableFpsOverlay", false},
         .fpsOverlayCorner {"game.fpsOverlayCorner", 0},
