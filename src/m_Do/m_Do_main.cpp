@@ -403,6 +403,16 @@ static AuroraBackend ResolveDesiredBackend(const cxxopts::ParseResult& parsedArg
         desiredBackend = BACKEND_AUTO;
     }
 
+#if defined(__ANDROID__)
+    // Android devices with mobile tile-based GPUs are more reliable on the
+    // OpenGL ES backend than on the current Vulkan path. Keep explicit backend
+    // selections intact, but make Auto prefer the native Android GLES driver.
+    if (desiredBackend == BACKEND_AUTO && IsBackendAvailable(BACKEND_OPENGLES)) {
+        DuskLog.info("Android Auto backend: preferring OpenGL ES for mobile GPU compatibility");
+        desiredBackend = BACKEND_OPENGLES;
+    }
+#endif
+
     if (!IsBackendAvailable(desiredBackend)) {
         DuskLog.warn("Requested backend '{}' is unavailable, falling back to Auto",
                      dusk::backend_name(desiredBackend));
@@ -564,7 +574,7 @@ int game_main(int argc, char* argv[]) {
             ("h,help", "Print usage")
             ("dvd", "Path to DVD image file", cxxopts::value<std::string>())
             ("mods", "Path to mods directory", cxxopts::value<std::string>())
-            ("backend", "Graphics API backend to use (auto, d3d12, d3d11, metal, vulkan, null)", cxxopts::value<std::string>())
+            ("backend", "Graphics API backend to use (auto, d3d12, d3d11, metal, vulkan, opengles, null)", cxxopts::value<std::string>())
             ("cvar", "Override configuration variables without modifying config", cxxopts::value<std::vector<std::string>>())
             ("develop", "Enable the game's developer mode and OSReport for debugging", cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
             ("load-save", "Skip the opening and load a save from slot 1-3", cxxopts::value<uint8_t>()->default_value("0"))
