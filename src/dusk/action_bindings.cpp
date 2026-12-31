@@ -3,8 +3,6 @@
 #include "dusk/settings.h"
 #include "dusk/ui/ui.hpp"
 
-#include <aurora/lib/input.hpp>
-
 namespace dusk {
 
 static std::array<std::array<ActionBindPressData, static_cast<int>(ActionBinds::COUNT)>, PAD_CHANMAX> actionPressData{};
@@ -88,9 +86,9 @@ void updateActionBindings() {
                     }
                 } else {
                     // If controller is active
-                    auto controller = aurora::input::get_controller_for_player(port);
+                    auto* controller = SDL_GetGamepadFromPlayerIndex(static_cast<int>(port));
                     if (controller) {
-                        if (SDL_GetGamepadButton(controller->m_controller, static_cast<SDL_GamepadButton>(button))) {
+                        if (SDL_GetGamepadButton(controller, static_cast<SDL_GamepadButton>(button))) {
                             actionPressData[port][static_cast<int>(action)].pressedCurFrame = true;
                         }
                     }
