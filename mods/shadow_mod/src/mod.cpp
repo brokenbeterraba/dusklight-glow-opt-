@@ -879,7 +879,7 @@ void render_shadow_map(
     Mtx replayViewMtx;
     cMtx_copy(replayView, replayViewMtx);
 
-    const uint32_t mapSize = 1024u << std::clamp<int64_t>(get_int_option(g_cvarMapSize, 1), 0, 2);
+    const uint32_t mapSize = get_shadow_map_size();
     const bool cameraReplayDebug = debugMode == 10;
     const float radius =
         static_cast<float>(std::clamp<int64_t>(get_int_option(g_cvarBoxRadius, 6000), 1000, 20000));
