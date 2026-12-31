@@ -155,8 +155,9 @@ jobs:
           set -euo pipefail
           test -s build/android-arm64/borealis-android.properties
           test -d build/android-arm64/bundled_mods
+          test -s build/android-arm64/bundled_mods/shadow_mod.dusk
           find build/android-arm64 -type f -name 'stub-android-*.so' -size +0c -print -quit | grep -q .
-          echo "Gradle native inputs are present."
+          echo "Gradle native inputs and bundled Shadow Controls are present."
 
       - name: Build Android release APK
         working-directory: platforms/android
