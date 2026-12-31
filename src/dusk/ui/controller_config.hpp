@@ -3,7 +3,10 @@
 #include "window.hpp"
 #include "dusk/config_var.hpp"
 
-#include <dolphin/pad.h>
+// Mapping structures are only stored as pointers here. Forward declarations keep
+// this UI header independent from platform-specific PAD declarations.
+typedef struct PADButtonMapping PADButtonMapping;
+typedef struct PADAxisMapping PADAxisMapping;
 
 namespace dusk::ui {
 
