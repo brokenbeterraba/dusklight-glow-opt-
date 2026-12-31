@@ -19,6 +19,288 @@
 #include "dusk/config.hpp"
 #include "dusk/gamepad_color.h"
 
+#if defined(__ANDROID__)
+#include <aurora/pad.hpp>
+
+namespace dusk::ui {
+namespace {
+
+aurora::pad::ProfileTarget target_for_port(int port) {
+    const auto source = aurora::pad::port_controller(static_cast<u32>(port));
+    if (source != aurora::input::kInvalidSourceId) {
+        return aurora::pad::ProfileTarget::controller(source);
+    }
+    return aurora::pad::ProfileTarget::keyboard(static_cast<u32>(port));
+}
+
+Rml::String port_device_name(int port) {
+    const auto source = aurora::pad::port_controller(static_cast<u32>(port));
+    if (source == aurora::input::kInvalidSourceId) {
+        const auto preference = aurora::pad::port_preference(static_cast<u32>(port));
+        return preference.state == aurora::pad::PortAssignment::Auto ? "Auto" : "None";
+    }
+    return aurora::input::source_name(source);
+}
+
+Rml::String binding_name(int port, aurora::binding::ControlId control) {
+    const auto bindings = aurora::pad::bindings_for_control(static_cast<u32>(port), control);
+    if (bindings.empty()) {
+        return "Not Bound";
+    }
+    return aurora::binding::input_label(bindings.front().input);
+}
+
+}  // namespace
+
+ControllerConfigWindow::ControllerConfigWindow() {
+    for (int port = PAD_CHAN0; port < PAD_CHANMAX; ++port) {
+        add_tab(fmt::format("Port {}", port + 1), [this, port](Rml::Element* content) {
+            build_port_tab(content, port);
+        });
+    }
+}
+
+void ControllerConfigWindow::hide(bool close) {
+    cancel_pending_binding();
+    config::save();
+    Window::hide(close);
+}
+
+void ControllerConfigWindow::update() {
+    Window::update();
+}
+
+void ControllerConfigWindow::build_port_tab(Rml::Element* content, int port) {
+    auto& leftPane = add_child<Pane>(content, Pane::Type::Controlled);
+    auto& rightPane = add_child<Pane>(content, Pane::Type::Uncontrolled);
+    mRightPane = &rightPane;
+    mActivePort = port;
+
+    leftPane.register_control(
+        leftPane.add_select_button({
+            .key = "Device",
+            .getValue = [port] { return port_device_name(port); },
+        }),
+        rightPane,
+        [this, port](Pane& pane) { render_page(pane, port, Page::Controller); });
+
+    const auto addPage = [this, &leftPane, &rightPane, port](Page page, const char* label) {
+        leftPane.register_control(
+            leftPane.add_group_button({.text = label}),
+            rightPane,
+            [this, port, page](Pane& pane) { render_page(pane, port, page); });
+    };
+    addPage(Page::Buttons, "Buttons");
+    addPage(Page::Triggers, "Triggers");
+    addPage(Page::Sticks, "Sticks");
+    addPage(Page::Rumble, "Rumble");
+    addPage(Page::Actions, "Custom Actions");
+
+    render_page(rightPane, port, Page::Controller);
+}
+
+void ControllerConfigWindow::render_page(Pane& pane, int port, Page page) {
+    pane.clear();
+    const auto target = target_for_port(port);
+
+    if (page == Page::Controller) {
+        pane.add_text("Select a connected controller for this GameCube port.");
+        pane.add_button("Automatic assignment").on_pressed([port] {
+            aurora::pad::set_port_auto(static_cast<u32>(port));
+            config::save();
+        });
+        pane.add_button("Disconnect").on_pressed([port] {
+            aurora::pad::clear_port(static_cast<u32>(port));
+            config::save();
+        });
+        for (const auto& source : aurora::input::sources()) {
+            if (source.kind != aurora::input::InputSource::Kind::Controller) {
+                continue;
+            }
+            const auto sourceId = source.id;
+            pane.add_button({
+                .text = aurora::input::source_name(sourceId),
+                .isSelected = [port, sourceId] {
+                    return aurora::pad::port_controller(static_cast<u32>(port)) == sourceId;
+                },
+            }).on_pressed([port, sourceId] {
+                aurora::pad::set_port_controller(static_cast<u32>(port), sourceId);
+                config::save();
+            });
+        }
+        return;
+    }
+
+    const auto addBinding = [this, &pane, port, target](
+                                const char* label, aurora::binding::ControlId control) {
+        if (control == aurora::binding::kInvalidControlId) {
+            return;
+        }
+        pane.add_select_button({
+            .key = label,
+            .getValue = [port, control] { return binding_name(port, control); },
+        }).on_pressed([this, port, target, control] {
+            cancel_pending_binding();
+            mPendingPort = port;
+            mPendingBindingArmed = true;
+            aurora::binding::capture_next([this, target, control](const aurora::binding::PhysicalInput& input) {
+                aurora::pad::rebind(target, control, input);
+                config::save();
+                mPendingPort = -1;
+                mPendingBindingArmed = false;
+            });
+        });
+    };
+
+    const auto& controls = aurora::pad::controls();
+    if (page == Page::Buttons) {
+        pane.add_text("Select a control, then press the physical button to bind it.");
+        addBinding("A", controls.a);
+        addBinding("B", controls.b);
+        addBinding("X", controls.x);
+        addBinding("Y", controls.y);
+        addBinding("Z", controls.z);
+        addBinding("Start", controls.start);
+        addBinding("D-Pad Up", controls.up);
+        addBinding("D-Pad Down", controls.down);
+        addBinding("D-Pad Left", controls.left);
+        addBinding("D-Pad Right", controls.right);
+    } else if (page == Page::Triggers) {
+        pane.add_text("Bind the analog trigger axes or physical buttons.");
+        addBinding("L Trigger", controls.triggerL);
+        addBinding("R Trigger", controls.triggerR);
+    } else if (page == Page::Sticks) {
+        pane.add_text("Bind each stick direction to an axis or button.");
+        addBinding("Left Stick X", controls.leftX);
+        addBinding("Left Stick Y", controls.leftY);
+        addBinding("Right Stick X", controls.rightX);
+        addBinding("Right Stick Y", controls.rightY);
+        auto* current = aurora::pad::profile(target);
+        if (current != nullptr) {
+            pane.add_child<NumberButton>(NumberButton::Props{
+                .key = "Left Stick Deadzone",
+                .getValue = [target] {
+                    const auto* p = aurora::pad::profile(target);
+                    return p ? static_cast<int>(p->settings.leftStickDeadZone * 100.f + 0.5f) : 0;
+                },
+                .setValue = [target](int value) {
+                    auto* p = aurora::pad::profile(target);
+                    if (!p) return;
+                    auto settings = p->settings;
+                    settings.leftStickDeadZone = static_cast<float>(value) / 100.f;
+                    aurora::pad::set_settings(target, settings);
+                    config::save();
+                },
+                .min = 0, .max = 95, .step = 1, .suffix = "%",
+            });
+            pane.add_child<NumberButton>(NumberButton::Props{
+                .key = "Right Stick Deadzone",
+                .getValue = [target] {
+                    const auto* p = aurora::pad::profile(target);
+                    return p ? static_cast<int>(p->settings.rightStickDeadZone * 100.f + 0.5f) : 0;
+                },
+                .setValue = [target](int value) {
+                    auto* p = aurora::pad::profile(target);
+                    if (!p) return;
+                    auto settings = p->settings;
+                    settings.rightStickDeadZone = static_cast<float>(value) / 100.f;
+                    aurora::pad::set_settings(target, settings);
+                    config::save();
+                },
+                .min = 0, .max = 95, .step = 1, .suffix = "%",
+            });
+        }
+    } else if (page == Page::Rumble) {
+        pane.add_text("Controller vibration settings.");
+        if (const auto* current = aurora::pad::profile(target)) {
+            pane.add_child<BoolButton>(BoolButton::Props{
+                .key = "Force Device Rumble",
+                .getValue = [target] {
+                    const auto* p = aurora::pad::profile(target);
+                    return p && p->settings.forceDeviceRumble;
+                },
+                .setValue = [target](bool value) {
+                    const auto* p = aurora::pad::profile(target);
+                    if (!p) return;
+                    auto settings = p->settings;
+                    settings.forceDeviceRumble = value;
+                    aurora::pad::set_settings(target, settings);
+                    config::save();
+                },
+            });
+            pane.add_child<NumberButton>(NumberButton::Props{
+                .key = "Low Rumble",
+                .getValue = [target] {
+                    const auto* p = aurora::pad::profile(target);
+                    return p ? static_cast<int>(p->settings.rumbleIntensityLow * 100.f + 0.5f) : 50;
+                },
+                .setValue = [target](int value) {
+                    const auto* p = aurora::pad::profile(target);
+                    if (!p) return;
+                    auto settings = p->settings;
+                    settings.rumbleIntensityLow = static_cast<float>(value) / 100.f;
+                    aurora::pad::set_settings(target, settings);
+                    config::save();
+                },
+                .min = 0, .max = 100, .step = 1, .suffix = "%",
+            });
+            pane.add_child<NumberButton>(NumberButton::Props{
+                .key = "High Rumble",
+                .getValue = [target] {
+                    const auto* p = aurora::pad::profile(target);
+                    return p ? static_cast<int>(p->settings.rumbleIntensityHigh * 100.f + 0.5f) : 50;
+                },
+                .setValue = [target](int value) {
+                    const auto* p = aurora::pad::profile(target);
+                    if (!p) return;
+                    auto settings = p->settings;
+                    settings.rumbleIntensityHigh = static_cast<float>(value) / 100.f;
+                    aurora::pad::set_settings(target, settings);
+                    config::save();
+                },
+                .min = 0, .max = 100, .step = 1, .suffix = "%",
+            });
+        }
+    } else if (page == Page::Actions) {
+        pane.add_text("Custom game actions remain managed by the game's action-binding settings.");
+    }
+
+    pane.add_button("Restore Default Controls").on_pressed([target] {
+        aurora::pad::reset_to_defaults(target);
+        config::save();
+    });
+}
+
+void ControllerConfigWindow::refresh_controller_page() {
+    if (visible() && mRightPane != nullptr) {
+        render_page(*mRightPane, mActivePort, mPage);
+    }
+}
+
+void ControllerConfigWindow::poll_pending_binding() {}
+void ControllerConfigWindow::finish_pending_binding(int) {}
+void ControllerConfigWindow::unmap_pending_binding() { aurora::binding::cancel_capture(); }
+bool ControllerConfigWindow::capture_active() const { return mPendingBindingArmed; }
+bool ControllerConfigWindow::pending_input_neutral() const { return true; }
+Rml::String ControllerConfigWindow::pending_button_label() const { return "Waiting for input"; }
+Rml::String ControllerConfigWindow::pending_axis_label() const { return "Waiting for input"; }
+void ControllerConfigWindow::cancel_pending_binding() {
+    aurora::binding::cancel_capture();
+    mPendingPort = -1;
+    mPendingBindingArmed = false;
+}
+void ControllerConfigWindow::finish_pending_key_binding() {}
+Rml::String ControllerConfigWindow::pending_key_label() const { return "Waiting for input"; }
+void ControllerConfigWindow::stop_rumble_test() {}
+
+Rml::String native_button_name(SDL_Gamepad* gamepad, u32 buttonUntyped) {
+    return Rml::String(aurora::binding::button_label(
+        gamepad, static_cast<SDL_GamepadButton>(buttonUntyped)));
+}
+
+}  // namespace dusk::ui
+
+#else
 namespace dusk::ui {
 namespace {
 
@@ -1299,3 +1581,5 @@ Rml::String native_button_name(SDL_Gamepad* gamepad, u32 buttonUntyped) {
 }
 
 }  // namespace dusk::ui
+
+#endif  // defined(__ANDROID__)
