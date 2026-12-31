@@ -1251,6 +1251,18 @@ MOD_EXPORT ModResult mod_initialize(ModError* error) {
         return mods::set_error(error, result, "failed to load shadow.wgsl");
     }
 
+#if defined(__ANDROID__)
+    constexpr int64_t defaultMapSize = 3; // 512x512: low-memory mobile preset
+    constexpr bool defaultNoFrustumClipping = false;
+    constexpr int64_t defaultPcf = 1; // 3x3
+    constexpr bool defaultContactShadows = false;
+#else
+    constexpr int64_t defaultMapSize = 2; // 4096x4096
+    constexpr bool defaultNoFrustumClipping = true;
+    constexpr int64_t defaultPcf = 2; // 5x5
+    constexpr bool defaultContactShadows = true;
+#endif
+
     result = register_bool_option("effectEnabled", false, g_cvarEnabled, error);
     if (result != MOD_OK) {
         return result;
@@ -1259,11 +1271,11 @@ MOD_EXPORT ModResult mod_initialize(ModError* error) {
     if (result != MOD_OK) {
         return result;
     }
-    result = register_int_option("mapSize", 2, g_cvarMapSize, error);
+    result = register_int_option("mapSize", defaultMapSize, g_cvarMapSize, error);
     if (result != MOD_OK) {
         return result;
     }
-    result = register_bool_option("noFrustumClipping", true, g_cvarNoFrustumClipping, error);
+    result = register_bool_option("noFrustumClipping", defaultNoFrustumClipping, g_cvarNoFrustumClipping, error);
     if (result != MOD_OK) {
         return result;
     }
@@ -1271,7 +1283,7 @@ MOD_EXPORT ModResult mod_initialize(ModError* error) {
     if (result != MOD_OK) {
         return result;
     }
-    result = register_int_option("pcf", 2, g_cvarPcf, error);
+    result = register_int_option("pcf", defaultPcf, g_cvarPcf, error);
     if (result != MOD_OK) {
         return result;
     }
@@ -1287,7 +1299,7 @@ MOD_EXPORT ModResult mod_initialize(ModError* error) {
     if (result != MOD_OK) {
         return result;
     }
-    result = register_bool_option("contactShadows", true, g_cvarContactShadows, error);
+    result = register_bool_option("contactShadows", defaultContactShadows, g_cvarContactShadows, error);
     if (result != MOD_OK) {
         return result;
     }
