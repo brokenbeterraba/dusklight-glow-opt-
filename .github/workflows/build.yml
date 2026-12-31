@@ -209,38 +209,72 @@ jobs:
       - name: Setup sccache
         uses: mozilla-actions/sccache-action@v0.0.10
 
-      - name: Validate Android build inputs
+      - name: Validate Android build inputs and optimization sources
+        shell: bash
         run: |
           set -euo pipefail
           test -x platforms/android/gradlew
           test -f platforms/android/app/build.gradle
           test -f extern/aurora/CMakeLists.txt
           test -f extern/borealis/CMakeLists.txt
+          test -f src/dusk/presentation.cpp
+          test -f src/m_Do/m_Do_main.cpp
           test -d "$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}"
           cmake --list-presets | grep -F 'x-android-ci-arm64'
+          echo "Pinned submodules:"
+          git submodule status --recursive
+          if git submodule status --recursive | grep -E '^[+-U]'; then
+            echo "A submodule is missing or does not match the pinned revision." >&2
+            exit 1
+          fi
+          echo "Android NDK: $ANDROID_NDK_VERSION"
+          echo "CMake: $(cmake --version | head -n1)"
+          echo "Gradle wrapper:"
+          platforms/android/gradlew --version
 
-      - name: Configure CMake
+      - name: Configure CMake (Android arm64)
         run: cmake --preset ${{matrix.preset}}
 
+      - name: Verify native build targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake --build --preset ${{matrix.preset}} --target help | tee /tmp/dusklight-cmake-targets.txt
+          grep -E '(^|[[:space:]])dusklight([[:space:]]|$)' /tmp/dusklight-cmake-targets.txt
+          grep -E '(^|[[:space:]])dusklight_mods([[:space:]]|$)' /tmp/dusklight-cmake-targets.txt
+
       - name: Build native library
-        run: cmake --build --preset ${{matrix.preset}} --target dusklight
+        run: cmake --build --preset ${{matrix.preset}} --target dusklight --parallel 2
 
       - name: Build bundled mods
-        run: cmake --build --preset ${{matrix.preset}} --target dusklight_mods
+        run: cmake --build --preset ${{matrix.preset}} --target dusklight_mods --parallel 2
 
       - name: Build APK
         working-directory: platforms/android
-        run: ./gradlew :app:assembleRelease --rerun-tasks
+        run: ./gradlew --no-daemon --stacktrace :app:assembleRelease
 
-      - name: Verify and stage artifacts
+      - name: Verify and stage Android artifacts
+        shell: bash
         run: |
           set -euo pipefail
-          APK="platforms/android/app/build/outputs/apk/release/app-${{matrix.abi}}-release-unsigned.apk"
-          test -s "$APK"
+          mapfile -t APKS < <(find platforms/android/app/build/outputs/apk -type f -name '*.apk' -size +0c)
+          if [ "${#APKS[@]}" -ne 1 ]; then
+            printf 'Expected exactly one APK, found %s:\\n' "${#APKS[@]}" >&2
+            printf '%s\\n' "${APKS[@]}" >&2
+            exit 1
+          fi
+          APK="${APKS[0]}"
+          unzip -t "$APK"
           mkdir -p upload/sdk
-          compgen -G 'build/*/stub-android-*.so' >/dev/null
-          cp build/*/stub-android-*.so upload/sdk/
+          mapfile -t STUBS < <(find build/android-arm64 -type f -name 'stub-android-*.so' -size +0c)
+          if [ "${#STUBS[@]}" -eq 0 ]; then
+            echo "No Android stub shared libraries were produced." >&2
+            exit 1
+          fi
+          cp "${STUBS[@]}" upload/sdk/
           cp "$APK" upload/
+          echo "Verified APK: $APK"
+          echo "Verified native stubs: ${#STUBS[@]}"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
