@@ -3,7 +3,7 @@
 #include "window.hpp"
 #include "dusk/config_var.hpp"
 
-#include <pad.h>
+#include <dolphin/pad.h>
 
 namespace dusk::ui {
 
