@@ -278,6 +278,15 @@ bool find_event_port(SDL_JoystickID instance, u32& port) noexcept {
 }
 
 bool find_mapped_pad_button(u32 port, SDL_GamepadButton nativeButton, PADButton& button) noexcept {
+#if defined(__ANDROID__)
+    // Android uses Aurora's current binding router. The legacy Dolphin mapping
+    // accessors are not part of the Android public API; keep SDL's standard
+    // gamepad aliases as the fallback for UI navigation.
+    (void)port;
+    (void)nativeButton;
+    (void)button;
+    return false;
+#else
     u32 buttonCount = 0;
     PADButtonMapping* buttons = PADGetButtonMappings(port, &buttonCount);
     if (buttons != nullptr) {
@@ -301,10 +310,20 @@ bool find_mapped_pad_button(u32 port, SDL_GamepadButton nativeButton, PADButton&
     }
 
     return false;
+#endif
 }
 
 bool find_mapped_pad_axis(
     u32 port, SDL_GamepadAxis nativeAxis, PADAxisSign sign, PADAxis& axis) noexcept {
+#if defined(__ANDROID__)
+    // Preserve standard SDL axis navigation on Android; per-controller legacy
+    // mappings are unavailable in this build.
+    (void)port;
+    (void)nativeAxis;
+    (void)sign;
+    (void)axis;
+    return false;
+#else
     u32 buttonCount = 0;
     PADGetButtonMappings(port, &buttonCount);
 
@@ -323,6 +342,7 @@ bool find_mapped_pad_axis(
     }
 
     return false;
+#endif
 }
 
 bool find_event_pad_button(
