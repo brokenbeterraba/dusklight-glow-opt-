@@ -56,12 +56,9 @@ jobs:
             test -d "$path" || { echo "Missing required submodule: $path" >&2; exit 1; }
           done
           test -f extern/aurora/CMakeLists.txt
-          test -f extern/aurora/lib/aurora.cpp
+          test -f extern/aurora/lib/gfx/present_target.cpp
           test -f extern/borealis/platforms/android/gradle/borealis-application.gradle
-          # The pinned Aurora revision uses the pre-Status return type for Surface::Present().
-          git -C extern/aurora apply "$GITHUB_WORKSPACE/patches/aurora-dawn-status-api.patch"
-          grep -Fq 'wgpu::Status status = wgpu::Status::Error;' extern/aurora/lib/aurora.cpp
-          grep -Fq 'status == wgpu::Status::Success' extern/aurora/lib/aurora.cpp
+          # The Dawn API compatibility patch is applied by CMake before Aurora is compiled.
 
       - name: Install host build tools
         run: |
