@@ -76,6 +76,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 1
           name: dusklight-${{env.APP_VERSION}}-linux-${{matrix.preset}}-${{matrix.artifact_arch}}
           path: |
             build/install/Dusklight-*.AppImage
@@ -150,6 +151,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 1
           name: dusklight-${{env.APP_VERSION}}-${{matrix.artifact_name}}
           path: |
             build/install/Dusklight.app
@@ -228,6 +230,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 1
           name: dusklight-${{env.APP_VERSION}}-android-${{matrix.artifact_arch}}
           path: upload/
 
@@ -290,6 +293,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 1
           name: dusklight-${{env.APP_VERSION}}-win32-msvc-${{matrix.artifact_arch}}
           path: |
             build/install/*.exe
