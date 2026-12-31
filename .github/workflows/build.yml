@@ -63,7 +63,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             ninja-build cmake build-essential clang lld pkg-config \
-            python3 python3-pip unzip zip curl ca-certificates git
+            python3 python3-pip protobuf-compiler unzip zip curl ca-certificates git
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
@@ -122,6 +122,7 @@ jobs:
           java -version
           "${ANDROID_HOME}/cmake/${ANDROID_CMAKE_VERSION}/bin/cmake" --version
           ninja --version
+          protoc --version
           platforms/android/gradlew --version
 
       - name: Configure Android arm64-v8a
@@ -129,7 +130,8 @@ jobs:
         run: |
           set -euo pipefail
           "${ANDROID_HOME}/cmake/${ANDROID_CMAKE_VERSION}/bin/cmake" --preset x-android-ci-arm64 \
-            -DCMAKE_MAKE_PROGRAM="$(command -v ninja)"
+            -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" \
+            -DPROTOC_EXECUTABLE="$(command -v protoc)"
 
       - name: Build native Android library
         shell: bash
