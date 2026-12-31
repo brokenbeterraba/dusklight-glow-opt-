@@ -239,6 +239,7 @@ struct UserSettings {
         ConfigVar<bool> enableDiscordPresence;
         ConfigVar<MenuScaling> menuScalingMode;
         ConfigVar<bool> noActorDistanceCull;
+        ConfigVar<float> actorRenderDistanceScale;
 
         // Graphics
         ConfigVar<BloomMode> bloomMode;
