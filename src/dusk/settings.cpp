@@ -15,7 +15,7 @@ UserSettings g_userSettings = {
         .enableFullscreen {"video.enableFullscreen", false},
         .enableVsync {"video.enableVsync", false},
         .lockAspectRatio {"video.lockAspectRatio", false},
-        .enableFpsOverlay {"game.enableFpsOverlay", false},
+        .enableFpsOverlay {"game.enableFpsOverlay", true},
         .fpsOverlayCorner {"game.fpsOverlayCorner", 0},
         .maxFrameRate {"video.maxFrameRate", 240},
         .rememberWindowSize {"video.rememberWindowSize", false},
