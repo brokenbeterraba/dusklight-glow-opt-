@@ -1072,7 +1072,7 @@ s32 fopAcM_cullingCheck(fopAc_ac_c const* i_actor) {
         cull_box* box = &l_cullSizeBox[fopAcM_CULLSIZE_IDX(fopAcM_GetCullSize(i_actor))];
 
         if (fopAcM_getCullSizeFar(i_actor) > 0.0f) {
-            mDoLib_clipper::changeFar(cullsize_far * mDoLib_clipper::getFar());
+            mDoLib_clipper::changeFar(cullsize_far * dusk::getSettings().game.actorRenderDistanceScale.getValue() * mDoLib_clipper::getFar());
             u32 ret = mDoLib_clipper::clip(mtx_p, &box->max, &box->min);
             mDoLib_clipper::resetFar();
             return ret;
@@ -1083,7 +1083,7 @@ s32 fopAcM_cullingCheck(fopAc_ac_c const* i_actor) {
 
     if (fopAcM_GetCullSize(i_actor) == fopAc_CULLSPHERE_CUSTOM_e) {
         if (fopAcM_getCullSizeFar(i_actor) > 0.0f) {
-            mDoLib_clipper::changeFar(cullsize_far * mDoLib_clipper::getFar());
+            mDoLib_clipper::changeFar(cullsize_far * dusk::getSettings().game.actorRenderDistanceScale.getValue() * mDoLib_clipper::getFar());
             u32 ret = mDoLib_clipper::clip(mtx_p, fopAcM_getCullSizeSphereCenter(i_actor),
                                            fopAcM_getCullSizeSphereR(i_actor));
             mDoLib_clipper::resetFar();
@@ -1097,7 +1097,7 @@ s32 fopAcM_cullingCheck(fopAc_ac_c const* i_actor) {
     cull_sphere* sphere = &l_cullSizeSphere[fopAcM_CULLSIZE_Q_IDX(fopAcM_GetCullSize(i_actor))];
 
     if (fopAcM_getCullSizeFar(i_actor) > 0.0f) {
-        mDoLib_clipper::changeFar(cullsize_far * mDoLib_clipper::getFar());
+        mDoLib_clipper::changeFar(cullsize_far * dusk::getSettings().game.actorRenderDistanceScale.getValue() * mDoLib_clipper::getFar());
         u32 ret = mDoLib_clipper::clip(mtx_p, sphere->center, sphere->radius);
         mDoLib_clipper::resetFar();
         return ret;
