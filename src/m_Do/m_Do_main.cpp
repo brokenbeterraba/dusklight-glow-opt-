@@ -721,9 +721,13 @@ int game_main(int argc, char* argv[]) {
         config.imGuiInitCallback = &aurora_imgui_init_callback;
         config.allowTextureDumps = false;
 #if defined(__ANDROID__)
-        // Use the renderer's native single-sample default on Android.
-        // Leave anisotropy at Aurora's default so texture filtering quality
-        // is not reduced as a performance workaround.
+        // Preserve the console's GXCopyDisp -> XFB -> presentation path.
+        // Direct EFB presentation can skip the game's final display copy.
+        config.emulateXfb = true;
+        // Process GX commands on Aurora's worker thread rather than inline.
+        config.gxProcessingMode = GX_PROCESSING_THREAD;
+        // Keep the native single-sample path; do not trade texture quality
+        // for a coarse device-specific quality preset.
         config.msaa = 1;
 #endif
         auroraInfo = aurora_initialize(argc, argv, &config);
