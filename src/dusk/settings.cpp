@@ -180,11 +180,7 @@ UserSettings g_userSettings = {
     .backend = {
         .isoPath {"backend.isoPath", ""},
         .isoVerification {"backend.isoVerification", DiscVerificationState::Unknown},
-        #if defined(__ANDROID__)
-        .graphicsBackend {"backend.graphicsBackend", "opengles"},
-#else
         .graphicsBackend {"backend.graphicsBackend", "auto"},
-#endif
         .skipPreLaunchUI {"backend.skipPreLaunchUI", false},
         .showPipelineCompilation {"backend.showPipelineCompilation", true},
         .wasPresetChosen {"backend.wasPresetChosen", false},
@@ -408,14 +404,6 @@ void registerSettings() {
     Register(g_userSettings.backend.isoPath);
     Register(g_userSettings.backend.isoVerification);
     Register(g_userSettings.backend.graphicsBackend);
-#if defined(__ANDROID__)
-    // This Android build contains the OpenGL ES backend only. Normalize
-    // existing configs as well as new installs so an old Vulkan/auto choice
-    // cannot select an unavailable or unstable backend on PowerVR.
-    if (g_userSettings.backend.graphicsBackend.getValue() != "opengles") {
-        g_userSettings.backend.graphicsBackend.setValue("opengles");
-    }
-#endif
     Register(g_userSettings.backend.skipPreLaunchUI);
     Register(g_userSettings.backend.showPipelineCompilation);
     Register(g_userSettings.backend.wasPresetChosen);
