@@ -742,7 +742,7 @@ bool build_light_replay_projection(
 // sun or moon is above the horizon. Also gates the game-shadow skip hooks, which fire earlier
 // in the painter than our SCENE_AFTER_TERRAIN hook.
 bool dynamic_shadows_wanted() {
-    if (!get_bool_option(g_cvarEnabled, true)) {
+    if (!get_bool_option(g_cvarEnabled, true) || get_bool_option(g_cvarDisableAllShadows, false)) {
         return false;
     }
     if (!g_sceneCamera.raw_valid) {
@@ -816,7 +816,8 @@ void restore_actual_light_debug() {
 void on_scene_begin(ModContext*, const GfxStageContext* stageCtx, void*) {
     restore_actual_light_debug();
     capture_scene_camera(stageCtx);
-    if (!get_bool_option(g_cvarEnabled, true) || get_debug_mode() != 9 || debug_window_open()) {
+    if (!get_bool_option(g_cvarEnabled, true) || get_bool_option(g_cvarDisableAllShadows, false) ||
+        get_debug_mode() != 9 || debug_window_open()) {
         return;
     }
 
@@ -870,7 +871,8 @@ void on_scene_after_terrain(ModContext*, const GfxStageContext* stageCtx, void*)
 // geometry from the light's point of view.
 void render_shadow_map(
     const Mtx replayView, const Mtx44 replayProjectionMtx, const f32 replayProjection[7]) {
-    if (g_mapPass.ready || !get_bool_option(g_cvarEnabled, true)) {
+    if (g_mapPass.ready || !get_bool_option(g_cvarEnabled, true) ||
+        get_bool_option(g_cvarDisableAllShadows, false)) {
         return;
     }
     const int64_t debugMode = get_debug_mode();
