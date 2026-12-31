@@ -101,10 +101,14 @@ namespace {
 }  // namespace
 
 bool pad_has_led(const int port) noexcept {
+#if TARGET_PC && !TARGET_ANDROID
     if (port > PAD_MAX_CONTROLLERS || port < 0)
         return false;
-
     return PADHasLED(port);
+#else
+    (void)port;
+    return false;
+#endif
 }
 
 void handleGamepadColor() {
@@ -116,6 +120,7 @@ void handleGamepadColor() {
     clamp(finalColor);
     currentColor = LerpColor(currentColor, finalColor, lerpSpeed);
 
+#if TARGET_PC && !TARGET_ANDROID
     for (int i = 0; i < 4; i++) {
         if (pad_has_led(i) && getSettings().game.enableLED[i]) {
             PADSetColor(
@@ -126,6 +131,7 @@ void handleGamepadColor() {
             );
         }
     }
+#endif
 }
 
 }  // namespace dusk::input
