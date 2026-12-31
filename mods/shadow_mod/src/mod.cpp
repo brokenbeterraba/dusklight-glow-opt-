@@ -51,6 +51,7 @@ IMPORT_SERVICE(WindowService, svc_window);
 namespace {
 
 ConfigVarHandle g_cvarEnabled = 0;
+ConfigVarHandle g_cvarDisableAllShadows = 0;
 ConfigVarHandle g_cvarMapSize = 0;
 ConfigVarHandle g_cvarNoFrustumClipping = 0;
 ConfigVarHandle g_cvarStrength = 0;
@@ -753,10 +754,13 @@ bool dynamic_shadows_wanted() {
 }
 
 HookAction on_game_shadow_pre(ModContext*, void*, void*, void*) {
-    if (!dynamic_shadows_wanted()) {
-        return HOOK_CONTINUE;
+    // This option bypasses both the original game's shadow draws and the optional
+    // dynamic shadow pass. Keep it separate from effectEnabled, which only controls
+    // the replacement dynamic-shadow effect.
+    if (get_bool_option(g_cvarDisableAllShadows, false) || dynamic_shadows_wanted()) {
+        return HOOK_SKIP_ORIGINAL;
     }
-    return HOOK_SKIP_ORIGINAL;
+    return HOOK_CONTINUE;
 }
 
 HookAction on_frustum_clip_pre(ModContext*, void*, void* retval, void*) {
@@ -1191,6 +1195,13 @@ ModResult build_panel(ModContext*, UiElementHandle panel, void*, ModError*) {
     add_control(panel, control);
 
     control = UI_CONTROL_DESC_INIT;
+    control.kind = UI_CONTROL_TOGGLE;
+    control.label = "Disable All Shadows";
+    control.binding = UI_BINDING_CONFIG_VAR;
+    control.config_var = g_cvarDisableAllShadows;
+    add_control(panel, control);
+
+    control = UI_CONTROL_DESC_INIT;
     control.kind = UI_CONTROL_BUTTON;
     control.label = "Open Controls";
     control.on_pressed = on_open_controls;
@@ -1239,6 +1250,10 @@ MOD_EXPORT ModResult mod_initialize(ModError* error) {
     }
 
     result = register_bool_option("effectEnabled", false, g_cvarEnabled, error);
+    if (result != MOD_OK) {
+        return result;
+    }
+    result = register_bool_option("disableAllShadows", false, g_cvarDisableAllShadows, error);
     if (result != MOD_OK) {
         return result;
     }
@@ -1349,7 +1364,7 @@ MOD_EXPORT ModResult mod_shutdown(ModError*) {
     release_debug_present_pipeline();
     svc_resource->free(mod_ctx, &g_shaderSource);
     release_pipelines();
-    g_cvarEnabled = g_cvarMapSize = g_cvarNoFrustumClipping = 0;
+    g_cvarEnabled = g_cvarDisableAllShadows = g_cvarMapSize = g_cvarNoFrustumClipping = 0;
     g_cvarStrength = 0;
     g_cvarPcf = g_cvarBias = g_cvarBoxRadius = g_cvarEdgeFadeWidth = g_cvarContactShadows =
         g_cvarDebugView = 0;
