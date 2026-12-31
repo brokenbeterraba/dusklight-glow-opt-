@@ -60,6 +60,35 @@ jobs:
           test -f extern/borealis/platforms/android/gradle/borealis-application.gradle
           # The Dawn API compatibility patch is applied by CMake before Aurora is compiled.
 
+      - name: Patch Aurora for current Dawn status API
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          source = Path("extern/aurora/lib/aurora.cpp")
+          text = source.read_text()
+          old = """      wgpu::ConvertibleStatus status = wgpu::Status::Error;"""
+          new = """      wgpu::Status status = wgpu::Status::Error;"""
+          if text.count(old) != 1:
+              raise SystemExit(
+                  f"Expected exactly one obsolete Dawn ConvertibleStatus declaration in {source}; "
+                  f"found {text.count(old)}"
+              )
+          text = text.replace(old, new, 1)
+          old_check = """      if (status) {"""
+          new_check = """      if (status == wgpu::Status::Success) {"""
+          if text.count(old_check) != 1:
+              raise SystemExit(
+                  f"Expected exactly one Aurora surface-present status check; found {text.count(old_check)}"
+              )
+          text = text.replace(old_check, new_check, 1)
+          source.write_text(text)
+          print("Patched Aurora Surface::Present handling to use wgpu::Status.")
+          PY
+          grep -n -A8 -B2 'wgpu::Status status' extern/aurora/lib/aurora.cpp
+
       - name: Install host build tools
         run: |
           sudo apt-get update
