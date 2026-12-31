@@ -487,51 +487,6 @@ void graphics_tuner_control(Window& window, Pane& leftPane, Pane& rightPane,
 }
 
 
-enum class MobileGraphicsPreset { Performance, Balanced, Quality };
-
-Rml::String mobile_graphics_preset_name() {
-    const auto& settings = getSettings();
-    const float scale = settings.game.internalResolutionScale.getValue();
-    const auto bloom = settings.game.bloomMode.getValue();
-    const auto dof = settings.game.depthOfFieldMode.getValue();
-    const bool paced = settings.video.enableVsync.getValue() &&
-                       settings.game.enableFrameInterpolation.getValue() == FrameInterpMode::Off;
-    if (paced && scale == 0.5f && bloom == BloomMode::Off && dof == DepthOfFieldMode::Off) {
-        return "Performance (50%)";
-    }
-    if (paced && scale == 0.75f && bloom == BloomMode::Classic && dof == DepthOfFieldMode::Off) {
-        return "Balanced (75%)";
-    }
-    if (paced && scale == 1.0f && bloom == BloomMode::Dusk && dof == DepthOfFieldMode::Dusk) {
-        return "Quality (100%)";
-    }
-    return "Custom";
-}
-
-void apply_mobile_graphics_preset(MobileGraphicsPreset preset) {
-    auto& settings = getSettings();
-    settings.video.enableVsync.setValue(true);
-    settings.game.enableFrameInterpolation.setValue(FrameInterpMode::Off);
-    switch (preset) {
-    case MobileGraphicsPreset::Performance:
-        settings.game.internalResolutionScale.setValue(0.5f);
-        settings.game.bloomMode.setValue(BloomMode::Off);
-        settings.game.depthOfFieldMode.setValue(DepthOfFieldMode::Off);
-        break;
-    case MobileGraphicsPreset::Balanced:
-        settings.game.internalResolutionScale.setValue(0.75f);
-        settings.game.bloomMode.setValue(BloomMode::Classic);
-        settings.game.depthOfFieldMode.setValue(DepthOfFieldMode::Off);
-        break;
-    case MobileGraphicsPreset::Quality:
-        settings.game.internalResolutionScale.setValue(1.0f);
-        settings.game.bloomMode.setValue(BloomMode::Dusk);
-        settings.game.depthOfFieldMode.setValue(DepthOfFieldMode::Dusk);
-        break;
-    }
-    presentation::update_frame_rate_preference();
-    config::save();
-}
 
 }  // namespace
 
@@ -837,49 +792,6 @@ SettingsWindow::SettingsWindow(bool prelaunch) : mPrelaunch(prelaunch) {
             "Scales the Dusklight interface relative to the display's DPI scale. Has no effect on the game's UI and HUD.",
             50, 200, 25, {}, {}, "%");
 
-
-        if (IsMobile) {
-            leftPane.add_section("Mobile GPU Profile");
-            leftPane.register_control(
-                leftPane.add_select_button({
-                    .key = "Graphics Profile",
-                    .getValue = [] { return mobile_graphics_preset_name(); },
-                    .isModified = [] { return mobile_graphics_preset_name() == "Custom"; },
-                }),
-                rightPane, [](Pane& pane) {
-                    pane.clear();
-                    pane.add_text(
-                        "Choose a render scale and post-processing balance for mobile GPUs. "
-                        "Texture assets and game lighting are preserved.");
-                    pane.add_button({
-                            .text = "Performance (50%)",
-                            .isSelected = [] {
-                                return mobile_graphics_preset_name() == "Performance (50%)";
-                            },
-                        })
-                        .on_pressed([] {
-                            apply_mobile_graphics_preset(MobileGraphicsPreset::Performance);
-                        });
-                    pane.add_button({
-                            .text = "Balanced (75%)",
-                            .isSelected = [] {
-                                return mobile_graphics_preset_name() == "Balanced (75%)";
-                            },
-                        })
-                        .on_pressed([] {
-                            apply_mobile_graphics_preset(MobileGraphicsPreset::Balanced);
-                        });
-                    pane.add_button({
-                            .text = "Quality (100%)",
-                            .isSelected = [] {
-                                return mobile_graphics_preset_name() == "Quality (100%)";
-                            },
-                        })
-                        .on_pressed([] {
-                            apply_mobile_graphics_preset(MobileGraphicsPreset::Quality);
-                        });
-                });
-        }
 
         leftPane.add_section("Resolution");
         graphics_tuner_control(*this, leftPane, rightPane,
