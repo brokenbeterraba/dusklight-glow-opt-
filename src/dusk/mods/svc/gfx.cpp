@@ -536,7 +536,8 @@ void present_after_submit_trampoline(
         return;
     }
 
-    const bool presented = state->surface.Present();
+    const wgpu::Status presentStatus = state->surface.Present();
+    const bool presented = presentStatus == wgpu::Status::Success;
     state->presentPending = false;
     state->currentView = {};
     state->currentTexture = {};
