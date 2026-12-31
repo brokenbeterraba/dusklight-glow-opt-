@@ -27,6 +27,9 @@
 #include "f_op/f_op_camera_mng.h"
 #include "f_op/f_op_scene_mng.h"
 #include "m_Do/m_Do_lib.h"
+#if TARGET_PC
+#include "dusk/settings.h"
+#endif
 #include <cstring>
 
 #define MAKE_ITEM_PARAMS(itemNo, itemBitNo, param_2, param_3)                                      \
@@ -1056,7 +1059,7 @@ s32 fopAcM_cullingCheck(fopAc_ac_c const* i_actor) {
     if (fopAcM_CULLSIZE_IS_BOX(fopAcM_GetCullSize(i_actor))) {
         if (fopAcM_GetCullSize(i_actor) == fopAc_CULLBOX_CUSTOM_e) {
             if (fopAcM_getCullSizeFar(i_actor) > 0.0f) {
-                mDoLib_clipper::changeFar(cullsize_far * mDoLib_clipper::getFar());
+                mDoLib_clipper::changeFar(cullsize_far * dusk::getSettings().game.actorRenderDistanceScale.getValue() * mDoLib_clipper::getFar());
                 u32 ret =
                     mDoLib_clipper::clip(mtx_p, &i_actor->cull.box.max, &i_actor->cull.box.min);
                 mDoLib_clipper::resetFar();
