@@ -8,7 +8,7 @@
 
 #include <SSystem/SComponent/c_xyz.h>
 
-#include <pad.h>
+#include <dolphin/pad.h>
 
 #include <cmath>
 
