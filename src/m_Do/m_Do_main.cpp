@@ -720,6 +720,13 @@ int game_main(int argc, char* argv[]) {
         config.pauseOnFocusLost = dusk::getSettings().game.pauseOnFocusLost;
         config.imGuiInitCallback = &aurora_imgui_init_callback;
         config.allowTextureDumps = false;
+#if defined(__ANDROID__)
+        // Keep the Android path conservative on mobile tile-based GPUs:
+        // one sample avoids unnecessary multisample attachments, while 4x
+        // anisotropy retains good texture quality without the cost of 16x.
+        config.msaa = 1;
+        config.maxTextureAnisotropy = 4;
+#endif
         auroraInfo = aurora_initialize(argc, argv, &config);
     }
 
