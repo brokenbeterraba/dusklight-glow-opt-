@@ -1,6 +1,7 @@
 name: Build
 
 on:
+  workflow_dispatch:
   push:
     paths-ignore:
       - '*.md'
@@ -208,6 +209,16 @@ jobs:
       - name: Setup sccache
         uses: mozilla-actions/sccache-action@v0.0.10
 
+      - name: Validate Android build inputs
+        run: |
+          set -euo pipefail
+          test -x platforms/android/gradlew
+          test -f platforms/android/app/build.gradle
+          test -f extern/aurora/CMakeLists.txt
+          test -f extern/borealis/CMakeLists.txt
+          test -d "$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}"
+          cmake --list-presets | grep -F 'x-android-ci-arm64'
+
       - name: Configure CMake
         run: cmake --preset ${{matrix.preset}}
 
@@ -221,11 +232,15 @@ jobs:
         working-directory: platforms/android
         run: ./gradlew :app:assembleRelease --rerun-tasks
 
-      - name: Stage artifacts
+      - name: Verify and stage artifacts
         run: |
+          set -euo pipefail
+          APK="platforms/android/app/build/outputs/apk/release/app-${{matrix.abi}}-release-unsigned.apk"
+          test -s "$APK"
           mkdir -p upload/sdk
+          compgen -G 'build/*/stub-android-*.so' >/dev/null
           cp build/*/stub-android-*.so upload/sdk/
-          cp platforms/android/app/build/outputs/apk/release/app-${{matrix.abi}}-release-unsigned.apk upload/
+          cp "$APK" upload/
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
