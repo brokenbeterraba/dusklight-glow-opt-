@@ -162,6 +162,7 @@ jobs:
   build-android:
     name: Build Android (${{matrix.name}})
     runs-on: ubuntu-24.04
+    timeout-minutes: 120
 
     strategy:
       fail-fast: false
@@ -175,113 +176,181 @@ jobs:
 
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
+      ANDROID_CMAKE_VERSION: "3.31.6"
+      ANDROID_BUILD_TOOLS_VERSION: "36.1.0"
 
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout source and pinned submodules
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
           submodules: recursive
+          persist-credentials: false
 
-      - name: Install dependencies
+      - name: Verify submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync --recursive
+          git submodule update --init --recursive
+          git submodule status --recursive | tee /tmp/dusklight-submodules.txt
+          if grep -E '^[+-U]' /tmp/dusklight-submodules.txt; then
+            echo "A submodule is missing or not at its pinned commit." >&2
+            exit 1
+          fi
+          for path in extern/aurora extern/borealis mods/randomizer mods/cosmetics; do
+            if [ ! -d "$path" ]; then
+              echo "Required submodule directory is missing: $path" >&2
+              exit 1
+            fi
+          done
+          test -f extern/aurora/CMakeLists.txt
+          test -f extern/borealis/platforms/android/gradle/borealis-application.gradle
+
+      - name: Install host build tools
         run: |
           sudo apt-get update
-          sudo apt-get -y install ninja-build
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build cmake build-essential clang lld pkg-config \
+            python3 python3-pip unzip zip curl ca-certificates git
 
-      - name: Setup Java
+      - name: Set up Java 17
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          java-version: "17"
 
-      - name: Setup Android SDK
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: platform-tools
 
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-36" "build-tools;36.1.0" "ndk;${ANDROID_NDK_VERSION}"
-
-      - name: Install Rust Android target
+      - name: Install pinned Android SDK, CMake and NDK
+        shell: bash
         run: |
-          rustup toolchain install stable
-          rustup target add ${{matrix.rust_target}}
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;${ANDROID_BUILD_TOOLS_VERSION}" \
+            "cmake;${ANDROID_CMAKE_VERSION}" \
+            "ndk;${ANDROID_NDK_VERSION}"
+          test -d "${ANDROID_HOME}/ndk/${ANDROID_NDK_VERSION}"
+          test -x "${ANDROID_HOME}/ndk/${ANDROID_NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          test -x "${ANDROID_HOME}/cmake/${ANDROID_CMAKE_VERSION}/bin/cmake"
 
-      - name: Setup sccache
+      - name: Set up Rust for Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add ${{matrix.rust_target}}
+          rustc --version
+          cargo --version
+          rustup target list --installed | grep -Fx "${{matrix.rust_target}}"
+
+      - name: Set up compiler cache
         uses: mozilla-actions/sccache-action@v0.0.10
 
-      - name: Validate Android build inputs and optimization sources
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate Android toolchain and project inputs
         shell: bash
         run: |
           set -euo pipefail
           test -x platforms/android/gradlew
+          test -f platforms/android/settings.gradle
+          test -f platforms/android/build.gradle
           test -f platforms/android/app/build.gradle
-          test -f extern/aurora/CMakeLists.txt
-          test -f extern/borealis/CMakeLists.txt
+          test -f CMakePresets.json
+          test -f extern/borealis/platforms/android/gradle/borealis-application.gradle
           test -f src/dusk/presentation.cpp
           test -f src/m_Do/m_Do_main.cpp
-          test -d "$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}"
           cmake --list-presets | grep -F 'x-android-ci-arm64'
-          echo "Pinned submodules:"
-          git submodule status --recursive
-          if git submodule status --recursive | grep -E '^[+-U]'; then
-            echo "A submodule is missing or does not match the pinned revision." >&2
-            exit 1
-          fi
-          echo "Android NDK: $ANDROID_NDK_VERSION"
-          echo "CMake: $(cmake --version | head -n1)"
+          echo "Java:"
+          java -version
+          echo "Android SDK: ${ANDROID_HOME}"
+          echo "Android NDK: ${ANDROID_NDK_VERSION}"
+          echo "CMake:"
+          "${ANDROID_HOME}/cmake/${ANDROID_CMAKE_VERSION}/bin/cmake" --version
+          echo "Ninja:"
+          ninja --version
           echo "Gradle wrapper:"
           platforms/android/gradlew --version
 
-      - name: Configure CMake (Android arm64)
-        run: cmake --preset ${{matrix.preset}}
-
-      - name: Verify native build targets
+      - name: Configure Android arm64-v8a
         shell: bash
         run: |
           set -euo pipefail
-          cmake --build --preset ${{matrix.preset}} --target help | tee /tmp/dusklight-cmake-targets.txt
-          grep -E '(^|[[:space:]])dusklight(:|[[:space:]]|$)' /tmp/dusklight-cmake-targets.txt
-          grep -E '(^|[[:space:]])dusklight_mods(:|[[:space:]]|$)' /tmp/dusklight-cmake-targets.txt
+          cmake --preset ${{matrix.preset}} \
+            -DCMAKE_MAKE_PROGRAM="${ANDROID_HOME}/cmake/${ANDROID_CMAKE_VERSION}/bin/ninja"
 
-      - name: Build native library
-        run: cmake --build --preset ${{matrix.preset}} --target dusklight --parallel 2
+      - name: Build native Android library
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake --build --preset ${{matrix.preset}} \
+            --target dusklight --parallel 2
 
-      - name: Build bundled mods
-        run: cmake --build --preset ${{matrix.preset}} --target dusklight_mods --parallel 2
+      - name: Build bundled Android mods
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake --build --preset ${{matrix.preset}} \
+            --target dusklight_mods --parallel 2
 
-      - name: Build APK
+      - name: Validate native outputs required by Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s build/android-arm64/borealis-android.properties
+          test -d build/android-arm64/bundled_mods
+          find build/android-arm64 -type f -name 'stub-android-*.so' -size +0c -print -quit | grep -q .
+          echo "Gradle native inputs are present."
+
+      - name: Build Android release APK
         working-directory: platforms/android
-        run: ./gradlew --no-daemon --stacktrace :app:assembleRelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --stacktrace --warning-mode all \
+            :app:assembleRelease
 
       - name: Verify and stage Android artifacts
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t APKS < <(find platforms/android/app/build/outputs/apk -type f -name '*.apk' -size +0c)
-          if [ "${#APKS[@]}" -ne 1 ]; then
-            printf 'Expected exactly one APK, found %s:\\n' "${#APKS[@]}" >&2
-            printf '%s\\n' "${APKS[@]}" >&2
+          mkdir -p upload/sdk
+          mapfile -t APKS < <(find platforms/android/app/build/outputs/apk -type f -name '*.apk' -size +0c | sort)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "Gradle did not produce an APK." >&2
+            find platforms/android/app/build/outputs -maxdepth 5 -type f -print >&2 || true
             exit 1
           fi
-          APK="${APKS[0]}"
-          unzip -t "$APK"
-          mkdir -p upload/sdk
-          mapfile -t STUBS < <(find build/android-arm64 -type f -name 'stub-android-*.so' -size +0c)
+          for apk in "${APKS[@]}"; do
+            unzip -t "$apk"
+            cp "$apk" upload/
+          done
+          mapfile -t STUBS < <(find build/android-arm64 -type f -name 'stub-android-*.so' -size +0c | sort)
           if [ "${#STUBS[@]}" -eq 0 ]; then
             echo "No Android stub shared libraries were produced." >&2
             exit 1
           fi
           cp "${STUBS[@]}" upload/sdk/
-          cp "$APK" upload/
-          echo "Verified APK: $APK"
-          echo "Verified native stubs: ${#STUBS[@]}"
+          printf 'APK artifacts:\n'
+          printf '  %s\n' "${APKS[@]}"
+          printf 'Native stub libraries: %s\n' "${#STUBS[@]}"
+          find upload -type f -printf '%p (%s bytes)\n' | sort
 
-      - name: Upload artifacts
+      - name: Upload Android APK and native SDK artifacts
         uses: actions/upload-artifact@v7
         with:
-          retention-days: 1
+          retention-days: 7
+          if-no-files-found: error
           name: dusklight-${{env.APP_VERSION}}-android-${{matrix.artifact_arch}}
           path: upload/
+          compression-level: 0
 
   build-windows:
     name: Build Windows (${{matrix.name}})
