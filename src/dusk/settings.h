@@ -365,7 +365,7 @@ UserSettings& getSettings();
 
 void registerSettings();
 
-void applyInternalResolutionScale(int scale);
+void applyInternalResolutionScale(float scale);
 void applyResampler(Resampler resampler);
 
 inline bool isLetterboxingDisabled(bool inCutscene) {
