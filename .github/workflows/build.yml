@@ -267,7 +267,7 @@ jobs:
           test -f extern/borealis/platforms/android/gradle/borealis-application.gradle
           test -f src/dusk/presentation.cpp
           test -f src/m_Do/m_Do_main.cpp
-          cmake --list-presets | grep -F 'x-android-ci-arm64'
+          "${ANDROID_HOME}/cmake/${ANDROID_CMAKE_VERSION}/bin/cmake" --list-presets | grep -F 'x-android-ci-arm64'
           echo "Java:"
           java -version
           echo "Android SDK: ${ANDROID_HOME}"
@@ -283,21 +283,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cmake --preset ${{matrix.preset}} \
-            -DCMAKE_MAKE_PROGRAM="${ANDROID_HOME}/cmake/${ANDROID_CMAKE_VERSION}/bin/ninja"
+          "${ANDROID_HOME}/cmake/${ANDROID_CMAKE_VERSION}/bin/cmake" --preset ${{matrix.preset}} \
+            -DCMAKE_MAKE_PROGRAM="$(command -v ninja)"
 
       - name: Build native Android library
         shell: bash
         run: |
           set -euo pipefail
-          cmake --build --preset ${{matrix.preset}} \
+          "${ANDROID_HOME}/cmake/${ANDROID_CMAKE_VERSION}/bin/cmake" --build --preset ${{matrix.preset}} \
             --target dusklight --parallel 2
 
       - name: Build bundled Android mods
         shell: bash
         run: |
           set -euo pipefail
-          cmake --build --preset ${{matrix.preset}} \
+          "${ANDROID_HOME}/cmake/${ANDROID_CMAKE_VERSION}/bin/cmake" --build --preset ${{matrix.preset}} \
             --target dusklight_mods --parallel 2
 
       - name: Validate native outputs required by Gradle
