@@ -409,9 +409,10 @@ void registerSettings() {
     Register(g_userSettings.backend.isoVerification);
     Register(g_userSettings.backend.graphicsBackend);
 #if defined(__ANDROID__)
-    // Migrate older installs that retained "auto" so they don't select Vulkan
-    // on low-memory PowerVR devices. Explicit user selections are preserved.
-    if (g_userSettings.backend.graphicsBackend.getValue() == "auto") {
+    // This Android build contains the OpenGL ES backend only. Normalize
+    // existing configs as well as new installs so an old Vulkan/auto choice
+    // cannot select an unavailable or unstable backend on PowerVR.
+    if (g_userSettings.backend.graphicsBackend.getValue() != "opengles") {
         g_userSettings.backend.graphicsBackend.setValue("opengles");
     }
 #endif
