@@ -70,7 +70,8 @@ void updateActionBindings() {
             }
 
             if (button != PAD_NATIVE_BUTTON_INVALID) {
-                // If keyboard is active for this port
+#if TARGET_PC && !TARGET_ANDROID
+                // Desktop builds can bind actions to keyboard and mouse inputs.
                 u32 count = 0;
                 if (PADGetKeyButtonBindings(port, &count) != nullptr) {
                     if (button <= PAD_KEY_MOUSE_LEFT && button >= PAD_KEY_MOUSE_X2) {
@@ -84,13 +85,14 @@ void updateActionBindings() {
                             actionPressData[port][static_cast<int>(action)].pressedCurFrame = true;
                         }
                     }
-                } else {
-                    // If controller is active
+                } else
+#endif
+                {
+                    // Android and other non-desktop targets use SDL gamepad input.
                     auto* controller = SDL_GetGamepadFromPlayerIndex(static_cast<int>(port));
-                    if (controller) {
-                        if (SDL_GetGamepadButton(controller, static_cast<SDL_GamepadButton>(button))) {
-                            actionPressData[port][static_cast<int>(action)].pressedCurFrame = true;
-                        }
+                    if (controller &&
+                        SDL_GetGamepadButton(controller, static_cast<SDL_GamepadButton>(button))) {
+                        actionPressData[port][static_cast<int>(action)].pressedCurFrame = true;
                     }
                 }
             }
