@@ -184,6 +184,13 @@ int64_t get_int_option(ConfigVarHandle handle, int64_t fallback) {
     return value;
 }
 
+uint32_t get_shadow_map_size() {
+    // Keep the original indices stable for existing configs; append lower-cost sizes.
+    static constexpr uint32_t kMapSizes[] = {1024u, 2048u, 4096u, 512u, 256u};
+    const int64_t index = std::clamp<int64_t>(get_int_option(g_cvarMapSize, 2), 0, 4);
+    return kMapSizes[static_cast<size_t>(index)];
+}
+
 bool get_bool_option(ConfigVarHandle handle, bool fallback) {
     bool value = fallback;
     if (handle == 0 || svc_config->get_bool(mod_ctx, handle, &value) != MOD_OK) {
@@ -815,7 +822,7 @@ void on_scene_begin(ModContext*, const GfxStageContext* stageCtx, void*) {
     }
     cMtx_copy(g_sceneCamera.raw_view, cameraView);
 
-    const uint32_t mapSize = 1024u << std::clamp<int64_t>(get_int_option(g_cvarMapSize, 1), 0, 2);
+    const uint32_t mapSize = get_shadow_map_size();
     const float radius =
         static_cast<float>(std::clamp<int64_t>(get_int_option(g_cvarBoxRadius, 6000), 1000, 20000));
     LightCamera lightCamera{};
@@ -1110,8 +1117,8 @@ ModResult build_controls_tab(
 
     svc_ui->pane_add_section(mod_ctx, left, "Shadow Map");
     add_toggle(left, "Enabled", g_cvarEnabled, "Enables dynamic shadows.");
-    static const char* kMapSizes[] = {"1024", "2048", "4096"};
-    add_select(left, "Map Size", g_cvarMapSize, kMapSizes, 3,
+    static const char* kMapSizes[] = {"1024", "2048", "4096", "512 (Low)", "256 (Very Low)"};
+    add_select(left, "Map Size", g_cvarMapSize, kMapSizes, 5,
         "Shadow map resolution. Larger is sharper and slower.");
     add_toggle(left, "No Frustum Clipping", g_cvarNoFrustumClipping,
         "Keeps camera-frustum-culled objects in draw lists so off-screen objects can cast "
