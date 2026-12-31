@@ -1,7 +1,7 @@
 #ifndef D_A_MOVIE_PLAYER_H
 #define D_A_MOVIE_PLAYER_H
 
-#if !TARGET_PC
+#if TARGET_ANDROID || !TARGET_PC
 #include <thp.h>
 #else
 #include <dolphin/thp.h>
@@ -17,7 +17,7 @@ struct daMP_THPReadBuffer {
 	BOOL isValid;
 };
 
-#if TARGET_PC
+#if TARGET_PC && !TARGET_ANDROID
 typedef struct THPTextureSet {
 	u8* ytexture;
 	u8* utexture;
@@ -92,7 +92,7 @@ struct daMP_THPPlayer {
 	/* 0x0C8 */ s64 retaceCount;
 	/* 0x0D0 */ s32 prevCount;
 	/* 0x0D4 */ s32 curCount;
-#if TARGET_PC
+#if TARGET_PC && !TARGET_ANDROID
 	/* 0x0D8 */ std::atomic<s32> videoDecodeCount;
 	std::chrono::steady_clock::time_point thpPlaybackClock;
 #else
