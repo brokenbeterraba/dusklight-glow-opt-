@@ -408,6 +408,13 @@ void registerSettings() {
     Register(g_userSettings.backend.isoPath);
     Register(g_userSettings.backend.isoVerification);
     Register(g_userSettings.backend.graphicsBackend);
+#if defined(__ANDROID__)
+    // Migrate older installs that retained "auto" so they don't select Vulkan
+    // on low-memory PowerVR devices. Explicit user selections are preserved.
+    if (g_userSettings.backend.graphicsBackend.getValue() == "auto") {
+        g_userSettings.backend.graphicsBackend.setValue("opengles");
+    }
+#endif
     Register(g_userSettings.backend.skipPreLaunchUI);
     Register(g_userSettings.backend.showPipelineCompilation);
     Register(g_userSettings.backend.wasPresetChosen);
