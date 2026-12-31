@@ -54,6 +54,7 @@ Context s_clickContext = Context::None;
 TargetId s_clickTarget = InvalidTarget;
 bool s_clickTargetValid = false;
 
+#if TARGET_PC && !TARGET_ANDROID
 s32 scancode_from_rml_button(s32 button) noexcept {
     switch (button) {
     case 0:
@@ -128,6 +129,8 @@ void suppress_pad_for_mouse_button(s32 button, bool held) noexcept {
         s_suppressedPadHoldMask &= ~padButton;
     }
 }
+
+#endif
 
 f32 tap_move_threshold() noexcept {
     auto* context = aurora::rmlui::get_context();
@@ -204,6 +207,7 @@ bool handle_fallthrough_pointer(f32 x, f32 y, Phase phase, bool touch, s32 mouse
     }
 
     if (!touch) {
+#if TARGET_PC && !TARGET_ANDROID
         if (phase == Phase::Press) {
             if (!mouse_button_is_menu_confirm(mouseButton)) {
                 return false;
@@ -228,6 +232,9 @@ bool handle_fallthrough_pointer(f32 x, f32 y, Phase phase, bool touch, s32 mouse
             }
         }
         s_mouseActive = true;
+#else
+        return false;
+#endif
     }
 
     if (phase != Phase::Cancel) {
