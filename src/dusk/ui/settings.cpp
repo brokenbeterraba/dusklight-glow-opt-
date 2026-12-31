@@ -830,6 +830,16 @@ SettingsWindow::SettingsWindow(bool prelaunch) : mPrelaunch(prelaunch) {
                 .helpText = kDepthOfFieldHelpText,
             });
 
+        config_bool_select(leftPane, rightPane, getSettings().game.disableWaterRefraction,
+            {
+                .key = "Disable Water Refraction",
+                .helpText = "Disable water refraction to reduce GPU work. Water appearance will be simpler.",
+            });
+        config_percent_select(leftPane, rightPane, getSettings().game.actorRenderDistanceScale,
+            "Actor Render Distance",
+            "Scales actor distance culling. Lower values reduce distant actors and can improve GPU/CPU performance; 100% preserves the original range.",
+            25, 100, 5);
+
         leftPane.add_section("Rendering");
         graphics_tuner_control(*this, leftPane, rightPane,
             GraphicsTunerProps{
