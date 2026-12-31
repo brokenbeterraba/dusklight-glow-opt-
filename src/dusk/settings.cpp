@@ -13,7 +13,11 @@ namespace dusk {
 UserSettings g_userSettings = {
     .video = {
         .enableFullscreen {"video.enableFullscreen", false},
+        #if defined(__ANDROID__)
+        .enableVsync {"video.enableVsync", true},
+#else
         .enableVsync {"video.enableVsync", false},
+#endif
         .lockAspectRatio {"video.lockAspectRatio", false},
         .enableFpsOverlay {"game.enableFpsOverlay", true},
         .fpsOverlayCorner {"game.fpsOverlayCorner", 0},
@@ -77,13 +81,29 @@ UserSettings g_userSettings = {
         .actorRenderDistanceScale {"game.actorRenderDistanceScale", 1.0f},
 
         // Graphics
+        #if defined(__ANDROID__)
+        .bloomMode {"game.bloomMode", BloomMode::Classic},
+#else
         .bloomMode {"game.bloomMode", BloomMode::Dusk},
+#endif
         .bloomMultiplier {"game.bloomMultiplier", 1.0f},
+        #if defined(__ANDROID__)
+        .depthOfFieldMode{"game.depthOfFieldMode", DepthOfFieldMode::Off},
+#else
         .depthOfFieldMode{"game.depthOfFieldMode", DepthOfFieldMode::Dusk},
+#endif
         .disableWaterRefraction {"game.disableWaterRefraction", false},
         .enableTextureReplacements {"game.enableTextureReplacements", true},
+        #if defined(__ANDROID__)
+        .enableFrameInterpolation {"game.enableFrameInterpolation", FrameInterpMode::Off},
+#else
         .enableFrameInterpolation {"game.enableFrameInterpolation", FrameInterpMode::Unlimited},
+#endif
+        #if defined(__ANDROID__)
+        .internalResolutionScale {"game.internalResolutionScale", 0.75f},
+#else
         .internalResolutionScale {"game.internalResolutionScale", 0.0f},
+#endif
         .shadowResolutionMultiplier {"game.shadowResolutionMultiplier", 1},
         .resampler {"game.resampler", Resampler::Bilinear},
         .enableMapBackground {"game.enableMapBackground", true},
