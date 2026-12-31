@@ -126,7 +126,7 @@ void CommandConsole::show() {
 
 bool CommandConsole::focus() {
     if (mInputActive && mInput != nullptr) {
-        aurora::rmlui::set_input_type(Rml::InputType::Text);
+        aurora::rmlui::set_input_type(aurora::input::TextInputType::Text);
         return mInput->Focus(true);
     }
     return false;
