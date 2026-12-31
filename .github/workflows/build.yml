@@ -240,8 +240,8 @@ jobs:
         run: |
           set -euo pipefail
           cmake --build --preset ${{matrix.preset}} --target help | tee /tmp/dusklight-cmake-targets.txt
-          grep -E '(^|[[:space:]])dusklight([[:space:]]|$)' /tmp/dusklight-cmake-targets.txt
-          grep -E '(^|[[:space:]])dusklight_mods([[:space:]]|$)' /tmp/dusklight-cmake-targets.txt
+          grep -E '(^|[[:space:]])dusklight(:|[[:space:]]|$)' /tmp/dusklight-cmake-targets.txt
+          grep -E '(^|[[:space:]])dusklight_mods(:|[[:space:]]|$)' /tmp/dusklight-cmake-targets.txt
 
       - name: Build native library
         run: cmake --build --preset ${{matrix.preset}} --target dusklight --parallel 2
