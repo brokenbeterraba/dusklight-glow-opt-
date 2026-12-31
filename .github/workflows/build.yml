@@ -199,7 +199,7 @@ jobs:
           for apk in "${APKS[@]}"; do
             unzip -t "$apk"
             "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/apksigner" verify "$apk"
-            cp "$apk" upload/
+            cp "$apk" upload/Dusklight-Android-arm64-v8a.apk
           done
           mapfile -t STUBS < <(find build/android-arm64 -type f -name 'stub-android-*.so' -size +0c | sort)
           test "${#STUBS[@]}" -gt 0
