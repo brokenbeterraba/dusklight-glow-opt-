@@ -82,7 +82,7 @@ UserSettings g_userSettings = {
         .depthOfFieldMode{"game.depthOfFieldMode", DepthOfFieldMode::Dusk},
         .disableWaterRefraction {"game.disableWaterRefraction", false},
         .enableTextureReplacements {"game.enableTextureReplacements", true},
-        .enableFrameInterpolation {"game.enableFrameInterpolation", FrameInterpMode::Off},
+        .enableFrameInterpolation {"game.enableFrameInterpolation", FrameInterpMode::Unlimited},
         .internalResolutionScale {"game.internalResolutionScale", 0.0f},
         .shadowResolutionMultiplier {"game.shadowResolutionMultiplier", 1},
         .resampler {"game.resampler", Resampler::Bilinear},
