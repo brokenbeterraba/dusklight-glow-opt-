@@ -1,7 +1,7 @@
 {
   "id": "dev.twilitrealm.shadow_mod",
-  "name": "[Demo] Dynamic Shadows",
-  "version": "1.0.1",
+  "name": "Shadow Controls",
+  "version": "1.0.2",
   "author": "encounter",
-  "description": "Demo showcasing dynamic shadow maps: re-renders geometry from the sun (or moon) point of view and composites real-time shadows over the world, with screen-space contact shadows for fine detail."
+  "description": "Controls the original game's shadow rendering and an optional experimental dynamic shadow-map pass. Dynamic shadows are disabled by default; Android uses a conservative 512x512 map, 3x3 filtering, and no contact-shadow raymarch."
 }
