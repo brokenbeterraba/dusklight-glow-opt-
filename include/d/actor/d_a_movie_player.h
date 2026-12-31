@@ -64,10 +64,12 @@ typedef struct THPHeader {
 	/* 0x2C */ BE(u32) finalFrameDataOffsets;
 } THPHeader;
 
+#endif
+
+// Shared buffer counts are required on every platform.
 #define THP_AUDIO_BUFFER_COUNT 3
 #define THP_READ_BUFFER_COUNT  10
 #define THP_TEXTURE_SET_COUNT  3
-#endif
 
 struct daMP_THPPlayer {
     /* 0x000 */ DVDFileInfo fileInfo;
