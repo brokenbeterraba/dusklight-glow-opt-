@@ -391,6 +391,15 @@ void Overlay::update() {
         }
     }
 
+#if defined(__ANDROID__)
+    // Android's controller setup is routed through Aurora; the legacy
+    // keyboard-binding query is desktop-only and is not exported here.
+    const bool showControllerWarning = PADGetIndexForPort(PAD_CHAN0) < 0 &&
+                                       !getSettings().game.enableTouchControls &&
+                                       dynamic_cast<Window*>(top_document()) == nullptr &&
+                                       dynamic_cast<WindowSmall*>(top_document()) == nullptr &&
+                                       dynamic_cast<Popover*>(top_document()) == nullptr;
+#else
     u32 count = 0;
     const bool showControllerWarning = PADGetIndexForPort(PAD_CHAN0) < 0 &&
                                        PADGetKeyButtonBindings(PAD_CHAN0, &count) == nullptr &&
@@ -398,6 +407,7 @@ void Overlay::update() {
                                        dynamic_cast<Window*>(top_document()) == nullptr &&
                                        dynamic_cast<WindowSmall*>(top_document()) == nullptr &&
                                        dynamic_cast<Popover*>(top_document()) == nullptr;
+#endif
     if (showControllerWarning && mControllerWarning == nullptr) {
         mControllerWarning = create_controller_warning(mDocument);
     } else if (showControllerWarning && mControllerWarning != nullptr) {
