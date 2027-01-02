@@ -13,6 +13,10 @@
 #include "m_Do/m_Do_lib.h"
 #include "m_Do/m_Do_mtx.h"
 
+#if TARGET_ANDROID
+#include "dolphin/gx/GXAurora.h"
+#endif
+
 #if TARGET_PC
 #include "dusk/game_clock.h"
 #include "dusk/interp/frame_interpolation.h"
@@ -1842,12 +1846,52 @@ int dDlst_peekZ_c::newData(s16 x, s16 y, u32* dst) {
 }
 
 void dDlst_peekZ_c::peekData() {
-    dDlst_peekZ_entry* entry = mEntries;
+#if TARGET_ANDROID
+    // Aurora replaced the synchronous GXPeekZ API with asynchronous EFB readback.
+    // Keep one stream for this logical consumer and match results by EFB coordinate,
+    // so changes in the number/order of queued points do not misroute depth values.
+    static AuroraReadbackStream readbackStream = 0;
 
-    for (int i = 0; i < mCount; i++) {
-        GXPeekZ(entry->x, entry->y, entry->dst);
-        entry++;
+    if (mCount != 0) {
+        if (readbackStream == 0) {
+            readbackStream = AuroraReadbackCreateStream();
+        }
+
+        if (readbackStream != 0) {
+            AuroraReadbackDest results[64] = {};
+            AuroraReadbackPeekRequest requests[64] = {};
+            u32 requestCount = 0;
+
+            for (u32 i = 0; i < mCount; ++i) {
+                const dDlst_peekZ_entry& entry = mEntries[i];
+                if (entry.dst == nullptr) {
+                    continue;
+                }
+
+                const u64 key = (static_cast<u64>(static_cast<u16>(entry.x)) << 16) |
+                                static_cast<u16>(entry.y);
+                results[requestCount] = {key, entry.dst, sizeof(u32), GX_FALSE};
+                requests[requestCount] = {
+                    key, AURORA_READBACK_PEEK_Z,
+                    static_cast<u16>(entry.x), static_cast<u16>(entry.y)
+                };
+                ++requestCount;
+            }
+
+            if (requestCount != 0) {
+                // Consume the latest completed capture first; then queue this frame's points.
+                AuroraReadbackGet(readbackStream, results, requestCount);
+                AuroraReadbackCapturePeeks(readbackStream, requests, requestCount);
+            }
+        }
     }
+#else
+    dDlst_peekZ_entry* entry = mEntries;
+    for (int i = 0; i < mCount; ++i) {
+        GXPeekZ(entry->x, entry->y, entry->dst);
+        ++entry;
+    }
+#endif
 
     mCount = 0;
 }
