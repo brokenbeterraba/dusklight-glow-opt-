@@ -932,9 +932,11 @@ void GXSetVCacheMetric(GXVCachePerf attr) {
 void GXReadVCacheMetric(u32* check, u32* miss, u32* stall) {
     STUB_LOG();
 }
+#if !defined(__ANDROID__)
 void GXSetDrawSync(u16 token) {
     STUB_LOG();
 }
+#endif
 GXDrawSyncCallback GXSetDrawSyncCallback(GXDrawSyncCallback cb) {
     STUB_LOG();
     return cb;
@@ -962,20 +964,26 @@ u32 GXGetFifoSize(const GXFifoObj* fifo) {
     STUB_LOG();
     return 0;
 }
+#if !defined(__ANDROID__)
 u16 GXGetNumXfbLines(u16 efbHeight, f32 yScale) {
     STUB_LOG();
     return 0;
 }
+#endif
 
+#if !defined(__ANDROID__)
 f32 GXGetYScaleFactor(u16 efbHeight, u16 xfbHeight) {
     STUB_LOG();
     return 0.0f;
 }
+#endif
 
+#if !defined(__ANDROID__)
 void GXInitTexCacheRegion(GXTexRegion* region, GXBool is_32b_mipmap, u32 tmem_even,
                           GXTexCacheSize size_even, u32 tmem_odd, GXTexCacheSize size_odd) {
     STUB_LOG();
 }
+#endif
 // XXX, this should be some struct?
 // GXRenderModeObj GXNtsc480IntDf;
 //GXRenderModeObj GXNtsc480Int;
@@ -987,17 +995,21 @@ void GXReadXfRasMetric(u32* xf_wait_in, u32* xf_wait_out, u32* ras_busy, u32* cl
     *clocks = 0;
 }
 
+#if !defined(__ANDROID__)
 void GXSetCopyClamp(GXFBClamp clamp) {
     STUB_LOG();
 }
+#endif
 OSThread* GXSetCurrentGXThread(void) {
     STUB_LOG();
     return NULL;
 }
 
+#if !defined(__ANDROID__)
 void GXSetMisc(GXMiscToken token, u32 val) {
     STUB_LOG();
 }
+#endif
 
 #pragma mark KPAD
 // is this actually used?
