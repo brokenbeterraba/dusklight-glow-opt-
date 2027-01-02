@@ -3674,7 +3674,7 @@ static u32 daMP_THPPlayerCalcNeedMemory() {
     if (daMP_ActivePlayer.open) {
 		u32 size = daMP_ActivePlayer.onMemory
 		               ? ALIGN_NEXT(daMP_ActivePlayer.header.movieDataSize, 32)
-		               : ALIGN_NEXT(daMP_ActivePlayer.header.bufsize, 32) * 10;
+		               : ALIGN_NEXT(daMP_ActivePlayer.header.bufSize, 32) * 10;
 
 		size += ALIGN_NEXT(daMP_ActivePlayer.videoInfo.xSize * daMP_ActivePlayer.videoInfo.ySize, 32) * 3;
 		size += ALIGN_NEXT(daMP_ActivePlayer.videoInfo.xSize * daMP_ActivePlayer.videoInfo.ySize / 4, 32) * 3;
@@ -3706,7 +3706,7 @@ static BOOL daMP_THPPlayerSetBuffer(u8* buffer) {
 		} else {
 			for (i = 0; i < ARRAY_SIZE(daMP_ActivePlayer.readBuffer); i++) {
 				daMP_ActivePlayer.readBuffer[i].ptr = ptr;
-				ptr += ALIGN_NEXT(daMP_ActivePlayer.header.bufsize, 32);
+				ptr += ALIGN_NEXT(daMP_ActivePlayer.header.bufSize, 32);
 			}
 		}
 
@@ -3788,7 +3788,7 @@ static BOOL daMP_ProperTimingForGettingNextFrame() {
 			return TRUE;
 		}
 	} else {
-#if TARGET_PC
+#if TARGET_PC && !defined(__ANDROID__)
 		const f32 fps = daMP_ActivePlayer.header.frameRate;
 		if (fps > 0.0f) {
 			const f32 elapsed = std::chrono::duration<f32>(
@@ -4017,7 +4017,7 @@ static BOOL daMP_THPPlayerPlay() {
         daMP_ActivePlayer.prevCount = 0;
         daMP_ActivePlayer.curCount = 0;
         daMP_ActivePlayer.retaceCount = -1;
-#if TARGET_PC
+#if TARGET_PC && !defined(__ANDROID__)
         daMP_ActivePlayer.thpPlaybackClock = std::chrono::steady_clock::now();
 #endif
         return TRUE;
