@@ -447,6 +447,7 @@ static void ApplyCVarOverrides(const cxxopts::OptionValue& option) {
     }
 }
 
+#if !defined(__ANDROID__)
 static constexpr PADDefaultMapping defaultPadMapping = {
     .buttons = {
         {SDL_GAMEPAD_BUTTON_SOUTH, PAD_BUTTON_A},
@@ -478,6 +479,7 @@ static constexpr PADDefaultMapping defaultPadMapping = {
     },
 };
 
+#endif  // !defined(__ANDROID__)
 static bool mainCalled = false;
 
 static u8 selectedLanguage;
